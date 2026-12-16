@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaySim</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            900: '#001c64',
+                            800: '#003087',
+                            700: '#0045a8',
+                        },
+                        brand: {
+                            blue: '#0070E0',
+                            hover: '#005ea6',
+                            light: '#e6f2ff',
+                        },
+                        surface: '#F5F7FA'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            color: #111827;
+            -webkit-font-smoothing: antialiased;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-modal {
+            animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-navy-800 text-white sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand & Navigation -->
+            <div class="flex items-center space-x-8">
+                <a href="#" onclick="switchTab('dashboard'); return false;" class="flex items-center space-x-2.5 group">
+                    <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
+                        <svg class="w-5 h-5 text-navy-800" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19.5 6.5C19.5 9.5 17.2 11.5 13.8 11.5H10.6L9.4 19H5.5L8.2 2H14.5C17.8 2 19.5 3.8 19.5 6.5ZM15.4 6.7C15.4 5.5 14.5 4.9 13.1 4.9H11.5L10.9 8.7H12.7C14.3 8.7 15.4 8.0 15.4 6.7Z"/>
+                            <path d="M21.2 10.2C21.2 12.8 19.3 14.5 16.4 14.5H13.8L12.8 21H9.5L10.3 16H12.2C15.6 16 18.2 14.1 18.8 10.6C19.0 9.6 18.9 8.7 18.6 8.0C20.2 8.3 21.2 9.1 21.2 10.2Z" opacity="0.65"/>
+                        </svg>
+                    </div>
+                    <span class="font-display font-extrabold text-xl tracking-tight text-white">PaySim</span>
+                </a>
+
+                <nav class="hidden md:flex items-center space-x-1">
+                    <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn px-4 py-2 rounded-full text-sm font-medium bg-white/15 text-white transition-colors">
+                        Dashboard
+                    </button>
+                    <button id="nav-activity" onclick="switchTab('activity')" class="nav-btn px-4 py-2 rounded-full text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white transition-colors">
+                        Activity
+                    </button>
+                    <button id="nav-send" onclick="switchTab('send')" class="nav-btn px-4 py-2 rounded-full text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white transition-colors">
+                        Send & Request
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Right Actions & Profile -->
+            <div class="flex items-center space-x-3">
+                <button onclick="openBalanceModal()" title="Set Starting Balance" class="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-navy-900/60 hover:bg-navy-900 text-xs font-medium text-blue-100 border border-white/10 transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Wallet Settings</span>
+                </button>
+
+                <div class="relative">
+                    <button onclick="openBalanceModal()" class="flex items-center space-x-2.5 pl-2 pr-3 py-1 rounded-full hover:bg-white/10 transition-colors">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-blue to-sky-400 flex items-center justify-center text-white font-semibold text-xs shadow-inner ring-2 ring-white/25">
+                            AM
+                        </div>
+                        <span class="hidden sm:inline text-sm font-medium text-white">Alex Morgan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Tabs -->
+        <div class="md:hidden flex border-t border-white/10 bg-navy-900/40 px-2 py-1.5 space-x-1">
+            <button id="m-nav-dashboard" onclick="switchTab('dashboard')" class="m-nav-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white text-center">
+                Dashboard
+            </button>
+            <button id="m-nav-activity" onclick="switchTab('activity')" class="m-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-blue-100 text-center">
+                Activity
+            </button>
+            <button id="m-nav-send" onclick="switchTab('send')" class="m-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-blue-100 text-center">
+                Send & Request
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left Column: Balance Card & Quick Actions -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Main Balance Card -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <h2 class="text-sm font-semibold text-slate-600 uppercase tracking-wider">PaySim Balance</h2>
+                            </div>
+                            <button onclick="openBalanceModal()" class="text-slate-400 hover:text-navy-800 p-1 rounded-lg hover:bg-slate-100 transition-colors" title="Adjust Balance">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="mb-1">
+                            <div id="main-balance-display" class="font-display font-extrabold text-4xl sm:text-5xl text-slate-900 tabular-nums tracking-tight">
+                                $0.00
+                            </div>
+                            <p class="text-xs font-medium text-slate-500 mt-1.5">Available in USD • Instant transfer eligible</p>
+                        </div>
+
+                        <!-- Primary Action Buttons -->
+                        <div class="grid grid-cols-2 gap-3 mt-6 pt-5 border-t border-slate-100">
+                            <button onclick="openAddMoneyModal()" class="flex items-center justify-center space-x-2 bg-brand-blue hover:bg-brand-hover text-white font-semibold py-3 px-4 rounded-full shadow-sm transition-all active:scale-[0.98] text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Add Money</span>
+                            </button>
+                            <button onclick="openSendMoneyModal()" class="flex items-center justify-center space-x-2 bg-navy-800 hover:bg-navy-900 text-white font-semibold py-3 px-4 rounded-full shadow-sm transition-all active:scale-[0.98] text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                                </svg>
+                                <span>Send Payment</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Summary Card -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                        <h3 class="text-sm font-semibold text-slate-800 mb-4">Cash Flow Summary</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                <div class="flex items-center space-x-1.5 text-emerald-700 text-xs font-medium mb-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                                    </svg>
+                                    <span>Money In</span>
+                                </div>
+                                <div id="summary-money-in" class="text-lg font-bold text-emerald-800 tabular-nums">$0.00</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <div class="flex items-center space-x-1.5 text-slate-600 text-xs font-medium mb-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                                    </svg>
+                                    <span>Money Out</span>
+                                </div>
+                                <div id="summary-money-out" class="text-lg font-bold text-slate-800 tabular-nums">$0.00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Top-Up Presets Card -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-slate-800">Quick Deposit Sources</h3>
+                            <span class="text-xs text-slate-400">1-Click Fill</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="openAddMoneyModal('Upwork Escrow', 'Work', 450.00, 'Milestone payout')" class="flex items-center space-x-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-brand-blue hover:bg-brand-light/40 transition-all text-left group">
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center font-bold text-xs group-hover:bg-brand-blue group-hover:text-white transition-colors">WK</div>
+                                <div class="overflow-hidden">
+                                    <div class="text-xs font-semibold text-slate-800 truncate">Work Payroll</div>
+                                    <div class="text-[11px] text-slate-500 tabular-nums">+$450.00</div>
+                                </div>
+                            </button>
+                            <button onclick="openAddMoneyModal('Uber Eats Refund', 'Food & Dining', 28.50, 'Order adjustment')" class="flex items-center space-x-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-brand-blue hover:bg-brand-light/40 transition-all text-left group">
+                                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs group-hover:bg-amber-500 group-hover:text-white transition-colors">FD</div>
+                                <div class="overflow-hidden">
+                                    <div class="text-xs font-semibold text-slate-800 truncate">Food Refund</div>
+                                    <div class="text-[11px] text-slate-500 tabular-nums">+$28.50</div>
+                                </div>
+                            </button>
+                            <button onclick="openAddMoneyModal('Stripe Payout', 'Freelance', 1200.00, 'Client invoice #104')" class="flex items-center space-x-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-brand-blue hover:bg-brand-light/40 transition-all text-left group">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs group-hover:bg-indigo-600 group-hover:text-white transition-colors">FL</div>
+                                <div class="overflow-hidden">
+                                    <div class="text-xs font-semibold text-slate-800 truncate">Client Invoice</div>
+                                    <div class="text-[11px] text-slate-500 tabular-nums">+$1,200.00</div>
+                                </div>
+                            </button>
+                            <button onclick="openAddMoneyModal('Chase Bank Transfer', 'Transfer', 500.00, 'Checking top-up')" class="flex items-center space-x-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-brand-blue hover:bg-brand-light/40 transition-all text-left group">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs group-hover:bg-emerald-600 group-hover:text-white transition-colors">TR</div>
+                                <div class="overflow-hidden">
+                                    <div class="text-xs font-semibold text-slate-800 truncate">Bank Transfer</div>
+                                    <div class="text-[11px] text-slate-500 tabular-nums">+$500.00</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Recent Activity Feed -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 flex flex-col h-full">
+                        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Recent Activity</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Click any transaction to edit details or delete</p>
+                            </div>
+                            
+                            <!-- Filter Pills -->
+                            <div class="inline-flex p-1 bg-slate-100 rounded-full self-start sm:self-auto">
+                                <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm transition-all">
+                                    All
+                                </button>
+                                <button onclick="setFilter('in')" id="filter-in" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                                    Money In
+                                </button>
+                                <button onclick="setFilter('out')" id="filter-out" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                                    Money Out
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Transaction List -->
+                        <div id="dashboard-transaction-list" class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[620px]">
+                            <!-- Rendered dynamically -->
+                        </div>
+
+                        <div class="p-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl flex items-center justify-between">
+                            <button onclick="switchTab('activity')" class="text-sm font-semibold text-brand-blue hover:text-navy-800 transition-colors">
+                                View full activity log &rarr;
+                            </button>
+                            <button onclick="confirmResetDemo()" class="text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors">
+                                Reset Default Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: FULL ACTIVITY -->
+        <div id="view-activity" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">Transaction Activity</h1>
+                        <p class="text-sm text-slate-500 mt-0.5">Complete history of incoming deposits and outgoing payments</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="relative">
+                            <input type="text" id="activity-search" oninput="renderTransactions()" placeholder="Search name, category, note..." class="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue focus:bg-white w-full sm:w-64">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </div>
+                        <div class="inline-flex p-1 bg-slate-100 rounded-full">
+                            <button onclick="setFilter('all')" id="act-filter-all" class="act-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm">All</button>
+                            <button onclick="setFilter('in')" id="act-filter-in" class="act-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600">Money In</button>
+                            <button onclick="setFilter('out')" id="act-filter-out" class="act-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600">Money Out</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="full-transaction-list" class="divide-y divide-slate-100">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: SEND & REQUEST -->
+        <div id="view-send" class="hidden max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="w-10 h-10 rounded-full bg-brand-light text-brand-blue flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">Send or Add Funds</h1>
+                        <p class="text-sm text-slate-500">Choose an action below to update your PaySim balance</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button onclick="openAddMoneyModal()" class="p-6 rounded-2xl border-2 border-slate-200 hover:border-brand-blue hover:bg-brand-light/20 transition-all text-left group">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900">Add Money / Receive Funds</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Deposit funds from Work, Client Payments, Food Refunds, or Bank Transfers.</p>
+                    </button>
+
+                    <button onclick="openSendMoneyModal()" class="p-6 rounded-2xl border-2 border-slate-200 hover:border-navy-800 hover:bg-slate-50 transition-all text-left group">
+                        <div class="w-12 h-12 rounded-xl bg-blue-100 text-navy-800 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900">Send Payment</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pay for Food & Dining, Shopping, Bills, or transfer money to contacts.</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL 1: ADD MONEY / INCOMING FUNDS -->
+    <div id="modal-add-money" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden animate-modal">
+            <div class="px-6 py-4 bg-navy-800 text-white flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    <h3 class="font-bold text-base">Add Money to Balance</h3>
+                </div>
+                <button onclick="closeModal('modal-add-money')" class="text-white/70 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="form-add-money" onsubmit="handleAddMoneySubmit(event)" class="p-6 space-y-4">
+                <!-- Amount Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Amount (USD)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-400">$</span>
+                        <input type="number" id="add-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full pl-10 pr-4 py-3 text-2xl font-bold text-slate-900 tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue focus:bg-white">
+                    </div>
+                </div>
+
+                <!-- Sender Name & Quick Presets -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">From (Sender / Source)</label>
+                    <input type="text" id="add-sender" required placeholder="e.g., Upwork, Work Payroll, Uber Eats..." class="w-full px-3.5 py-2.5 text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="fillAddPreset('Work Payroll', 'Work')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-light hover:text-brand-blue text-slate-600 transition-colors">Work Payroll</button>
+                        <button type="button" onclick="fillAddPreset('Upwork Client', 'Freelance')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-light hover:text-brand-blue text-slate-600 transition-colors">Upwork</button>
+                        <button type="button" onclick="fillAddPreset('DoorDash Refund', 'Food & Dining')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-light hover:text-brand-blue text-slate-600 transition-colors">Food Refund</button>
+                        <button type="button" onclick="fillAddPreset('Bank Transfer', 'Transfer')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-brand-light hover:text-brand-blue text-slate-600 transition-colors">Bank Transfer</button>
+                    </div>
+                </div>
+
+                <!-- Category & Date Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Category</label>
+                        <select id="add-category" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                            <option value="Work">Work</option>
+                            <option value="Freelance">Freelance</option>
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transfer">Transfer</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Date / Time</label>
+                        <input type="text" id="add-date" value="Just now" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                    </div>
+                </div>
+
+                <!-- Optional Note -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Note (Optional)</label>
+                    <input type="text" id="add-note" placeholder="Add payment memo or reference..." class="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modal-add-money')" class="px-4 py-2.5 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold bg-brand-blue hover:bg-brand-hover text-white shadow-sm transition-all">
+                        Add Funds Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: SEND PAYMENT / OUTGOING -->
+    <div id="modal-send-money" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden animate-modal">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                    <h3 class="font-bold text-base">Send Payment</h3>
+                </div>
+                <button onclick="closeModal('modal-send-money')" class="text-white/70 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="form-send-money" onsubmit="handleSendMoneySubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Amount (USD)</label>
+                        <span id="send-available-hint" class="text-xs font-medium text-slate-500 tabular-nums">Available: $0.00</span>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-400">$</span>
+                        <input type="number" id="send-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full pl-10 pr-4 py-3 text-2xl font-bold text-slate-900 tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800 focus:bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">To (Recipient / Merchant)</label>
+                    <input type="text" id="send-recipient" required placeholder="e.g., Starbucks, Amazon, Sarah Jenkins..." class="w-full px-3.5 py-2.5 text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="fillSendPreset('Sweetgreen Lunch', 'Food & Dining')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">Food & Dining</button>
+                        <button type="button" onclick="fillSendPreset('Amazon Marketplace', 'Shopping')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">Shopping</button>
+                        <button type="button" onclick="fillSendPreset('AWS Cloud Hosting', 'Bills')" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">Bills & Utilities</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Category</label>
+                        <select id="send-category" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Work">Work</option>
+                            <option value="Transfer">Transfer</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Date / Time</label>
+                        <input type="text" id="send-date" value="Just now" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Note (Optional)</label>
+                    <input type="text" id="send-note" placeholder="What's this payment for?" class="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-800">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modal-send-money')" class="px-4 py-2.5 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold bg-navy-800 hover:bg-navy-900 text-white shadow-sm transition-all">
+                        Send Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: EDIT TRANSACTION -->
+    <div id="modal-edit-tx" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden animate-modal">
+            <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Edit Transaction</h3>
+                <button onclick="closeModal('modal-edit-tx')" class="text-white/70 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="form-edit-tx" onsubmit="handleEditTxSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-tx-id">
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Type</label>
+                        <select id="edit-tx-type" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                            <option value="in">Money In (+)</option>
+                            <option value="out">Money Out (-)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Amount (USD)</label>
+                        <input type="number" id="edit-tx-amount" step="0.01" min="0.01" required class="w-full px-3 py-2.5 text-sm font-bold tabular-nums text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Sender / Recipient Name</label>
+                    <input type="text" id="edit-tx-party" required class="w-full px-3.5 py-2.5 text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Category</label>
+                        <select id="edit-tx-category" class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                            <option value="Work">Work</option>
+                            <option value="Freelance">Freelance</option>
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transfer">Transfer</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Date / Time</label>
+                        <input type="text" id="edit-tx-date" required class="w-full px-3 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Note</label>
+                    <input type="text" id="edit-tx-note" class="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <button type="button" onclick="deleteCurrentEditTx()" class="px-3.5 py-2 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                        Delete Transaction
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="closeModal('modal-edit-tx')" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-5 py-2 rounded-full text-sm font-semibold bg-brand-blue hover:bg-brand-hover text-white">
+                            Save Changes
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: SET CUSTOM BALANCE / WALLET SETTINGS -->
+    <div id="modal-balance" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-100 overflow-hidden animate-modal">
+            <div class="px-6 py-4 bg-navy-800 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Wallet Balance Settings</h3>
+                <button onclick="closeModal('modal-balance')" class="text-white/70 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form onsubmit="handleSetCustomBalance(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Set Direct Balance (USD)</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+                        <input type="number" id="custom-balance-input" step="0.01" required class="w-full pl-8 pr-4 py-2.5 text-xl font-bold tabular-nums text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue focus:bg-white">
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1.5">Directly override your current wallet balance.</p>
+                </div>
+
+                <div class="pt-2 flex flex-col space-y-2">
+                    <button type="submit" class="w-full py-2.5 rounded-full text-sm font-semibold bg-brand-blue hover:bg-brand-hover text-white shadow-sm">
+                        Update Balance
+                    </button>
+                    <button type="button" onclick="resetToDefaultState()" class="w-full py-2.5 rounded-full text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200/60 transition-colors">
+                        Reset All Data to Default Sample
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Storage Keys
+        const STORAGE_KEY_BALANCE = 'paysim_balance_v1';
+        const STORAGE_KEY_TXS = 'paysim_transactions_v1';
+
+        // Default Initial Data
+        const DEFAULT_BALANCE = 2845.50;
+        const DEFAULT_TRANSACTIONS = [
+            {
+                id: 'tx-101',
+                type: 'in',
+                party: 'Upwork Global Inc.',
+                category: 'Freelance',
+                amount: 1450.00,
+                date: 'Today, 2:15 PM',
+                note: 'UI/UX Design Sprint Milestone #2'
+            },
+            {
+                id: 'tx-102',
+                type: 'out',
+                party: 'Sweetgreen',
+                category: 'Food & Dining',
+                amount: 18.75,
+                date: 'Today, 12:30 PM',
+                note: 'Harvest Bowl & Matcha'
+            },
+            {
+                id: 'tx-103',
+                type: 'in',
+                party: 'TechCorp Payroll',
+                category: 'Work',
+                amount: 1620.00,
+                date: 'Dec 14, 2026',
+                note: 'Bi-weekly direct deposit'
+            },
+            {
+                id: 'tx-104',
+                type: 'out',
+                party: 'Apple Store',
+                category: 'Shopping',
+                amount: 129.00,
+                date: 'Dec 12, 2026',
+                note: 'USB-C MagSafe Charger'
+            },
+            {
+                id: 'tx-105',
+                type: 'out',
+                party: 'ConEdison Utilities',
+                category: 'Bills',
+                amount: 76.75,
+                date: 'Dec 10, 2026',
+                note: 'Monthly electric bill'
+            }
+        ];
+
+        // Application State
+        let balance = DEFAULT_BALANCE;
+        let transactions = [];
+        let currentFilter = 'all';
+
+        // Category Styling Config
+        const CATEGORY_STYLES = {
+            'Work': { bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-100/80 text-blue-800', icon: '💼' },
+            'Freelance': { bg: 'bg-indigo-50', text: 'text-indigo-700', badge: 'bg-indigo-100/80 text-indigo-800', icon: '💻' },
+            'Food & Dining': { bg: 'bg-amber-50', text: 'text-amber-700', badge: 'bg-amber-100/80 text-amber-800', icon: '🍔' },
+            'Transfer': { bg: 'bg-emerald-50', text: 'text-emerald-700', badge: 'bg-emerald-100/80 text-emerald-800', icon: '🏦' },
+            'Shopping': { bg: 'bg-purple-50', text: 'text-purple-700', badge: 'bg-purple-100/80 text-purple-800', icon: '🛍️' },
+            'Bills': { bg: 'bg-rose-50', text: 'text-rose-700', badge: 'bg-rose-100/80 text-rose-800', icon: '📄' },
+            'Other': { bg: 'bg-slate-100', text: 'text-slate-700', badge: 'bg-slate-200/70 text-slate-700', icon: '💳' }
+        };
+
+        // Format Currency
+        function formatUSD(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        // Load State from localStorage
+        function loadState() {
+            try {
+                const savedBalance = localStorage.getItem(STORAGE_KEY_BALANCE);
+                const savedTxs = localStorage.getItem(STORAGE_KEY_TXS);
+
+                if (savedBalance !== null && savedTxs !== null) {
+                    balance = parseFloat(savedBalance);
+                    transactions = JSON.parse(savedTxs);
+                } else {
+                    balance = DEFAULT_BALANCE;
+                    transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+                    saveState();
+                }
+            } catch (e) {
+                balance = DEFAULT_BALANCE;
+                transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+            }
+        }
+
+        // Save State to localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_BALANCE, balance.toFixed(2));
+                localStorage.setItem(STORAGE_KEY_TXS, JSON.stringify(transactions));
+            } catch (e) {
+                console.warn('Could not save to localStorage');
+            }
+        }
+
+        // Render UI
+        function updateUI() {
+            // Update Main Balance
+            document.getElementById('main-balance-display').textContent = formatUSD(balance);
+            document.getElementById('send-available-hint').textContent = `Available: ${formatUSD(balance)}`;
+
+            // Calculate Cash Flow Totals
+            let moneyIn = 0;
+            let moneyOut = 0;
+            transactions.forEach(tx => {
+                if (tx.type === 'in') moneyIn += tx.amount;
+                else moneyOut += tx.amount;
+            });
+
+            document.getElementById('summary-money-in').textContent = `+${formatUSD(moneyIn)}`;
+            document.getElementById('summary-money-out').textContent = `-${formatUSD(moneyOut)}`;
+
+            renderTransactions();
+        }
+
+        // Render Transaction Lists
+        function renderTransactions() {
+            const dashboardList = document.getElementById('dashboard-transaction-list');
+            const fullList = document.getElementById('full-transaction-list');
+            const searchQuery = (document.getElementById('activity-search')?.value || '').toLowerCase().trim();
+
+            const filtered = transactions.filter(tx => {
+                const matchesFilter = currentFilter === 'all' || tx.type === currentFilter;
+                const matchesSearch = !searchQuery || 
+                    tx.party.toLowerCase().includes(searchQuery) ||
+                    tx.category.toLowerCase().includes(searchQuery) ||
+                    (tx.note && tx.note.toLowerCase().includes(searchQuery));
+                return matchesFilter && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                const emptyHTML = `
+                    <div class="py-12 px-6 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">No transactions found</p>
+                        <p class="text-xs text-slate-500 mt-1">Try changing your filter or add a new transaction.</p>
+                    </div>
+                `;
+                dashboardList.innerHTML = emptyHTML;
+                fullList.innerHTML = emptyHTML;
+                return;
+            }
+
+            const renderItem = (tx) => {
+                const catStyle = CATEGORY_STYLES[tx.category] || CATEGORY_STYLES['Other'];
+                const isIncoming = tx.type === 'in';
+                const amountClass = isIncoming ? 'text-emerald-600' : 'text-slate-900';
+                const amountPrefix = isIncoming ? '+' : '-';
+
+                return `
+                    <div onclick="openEditTxModal('${tx.id}')" class="p-4 sm:px-6 hover:bg-slate-50/90 transition-colors cursor-pointer flex items-center justify-between gap-4 group">
+                        <div class="flex items-center space-x-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-full ${catStyle.bg} ${catStyle.text} flex items-center justify-center text-base shrink-0 font-semibold">
+                                ${catStyle.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center space-x-2">
+                                    <p class="text-sm font-semibold text-slate-900 truncate group-hover:text-brand-blue transition-colors">${escapeHTML(tx.party)}</p>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${catStyle.badge} shrink-0">
+                                        ${escapeHTML(tx.category)}
+                                    </span>
+                                </div>
+                                <div class="flex items-center text-xs text-slate-500 mt-0.5 space-x-1.5 truncate">
+                                    <span>${escapeHTML(tx.date)}</span>
+                                    ${tx.note ? `<span>•</span><span class="truncate text-slate-400">${escapeHTML(tx.note)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-3 shrink-0">
+                            <span class="text-sm sm:text-base font-bold tabular-nums ${amountClass}">
+                                ${amountPrefix}${formatUSD(tx.amount)}
+                            </span>
+                            <svg class="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </div>
+                    </div>
+                `;
+            };
+
+            dashboardList.innerHTML = filtered.slice(0, 8).map(renderItem).join('');
+            fullList.innerHTML = filtered.map(renderItem).join('');
+        }
+
+        // Security Helper
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Navigation Tabs
+        function switchTab(tab) {
+            ['dashboard', 'activity', 'send'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                const mNavBtn = document.getElementById(`m-nav-${t}`);
+                if (navBtn) {
+                    navBtn.className = 'nav-btn px-4 py-2 rounded-full text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white transition-colors';
+                }
+                if (mNavBtn) {
+                    mNavBtn.className = 'm-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-blue-100 text-center';
+                }
+            });
+
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            const activeMNav = document.getElementById(`m-nav-${tab}`);
+            if (activeNav) {
+                activeNav.className = 'nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-white/15 text-white transition-colors';
+            }
+            if (activeMNav) {
+                activeMNav.className = 'm-nav-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white text-center';
+            }
+        }
+
+        // Filter Handling
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['all', 'in', 'out'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                const actBtn = document.getElementById(`act-filter-${f}`);
+                if (btn) {
+                    btn.className = f === filter
+                        ? 'filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm transition-all'
+                        : 'filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+                }
+                if (actBtn) {
+                    actBtn.className = f === filter
+                        ? 'act-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm'
+                        : 'act-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600';
+                }
+            });
+            renderTransactions();
+        }
+
+        // Modal Controls
+        function openAddMoneyModal(presetSender = '', presetCat = 'Work', presetAmount = '', presetNote = '') {
+            document.getElementById('form-add-money').reset();
+            document.getElementById('add-date').value = 'Just now';
+            if (presetSender) document.getElementById('add-sender').value = presetSender;
+            if (presetCat) document.getElementById('add-category').value = presetCat;
+            if (presetAmount) document.getElementById('add-amount').value = presetAmount;
+            if (presetNote) document.getElementById('add-note').value = presetNote;
+
+            document.getElementById('modal-add-money').classList.remove('hidden');
+            setTimeout(() => document.getElementById('add-amount').focus(), 50);
+        }
+
+        function fillAddPreset(sender, category) {
+            document.getElementById('add-sender').value = sender;
+            document.getElementById('add-category').value = category;
+        }
+
+        function openSendMoneyModal() {
+            document.getElementById('form-send-money').reset();
+            document.getElementById('send-date').value = 'Just now';
+            document.getElementById('send-available-hint').textContent = `Available: ${formatUSD(balance)}`;
+            document.getElementById('modal-send-money').classList.remove('hidden');
+            setTimeout(() => document.getElementById('send-amount').focus(), 50);
+        }
+
+        function fillSendPreset(recipient, category) {
+            document.getElementById('send-recipient').value = recipient;
+            document.getElementById('send-category').value = category;
+        }
+
+        function openBalanceModal() {
+            document.getElementById('custom-balance-input').value = balance.toFixed(2);
+            document.getElementById('modal-balance').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Handle Add Money Submission
+        function handleAddMoneySubmit(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('add-amount').value);
+            const party = document.getElementById('add-sender').value.trim();
+            const category = document.getElementById('add-category').value;
+            const date = document.getElementById('add-date').value.trim() || 'Just now';
+            const note = document.getElementById('add-note').value.trim();
+
+            if (isNaN(amount) || amount <= 0 || !party) return;
+
+            balance = Math.round((balance + amount) * 100) / 100;
+            transactions.unshift({
+                id: 'tx-' + Date.now(),
+                type: 'in',
+                party,
+                category,
+                amount,
+                date,
+                note
+            });
+
+            saveState();
+            updateUI();
+            closeModal('modal-add-money');
+            showToast(`+${formatUSD(amount)} received from ${party}`, 'success');
+        }
+
+        // Handle Send Payment Submission
+        function handleSendMoneySubmit(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('send-amount').value);
+            const party = document.getElementById('send-recipient').value.trim();
+            const category = document.getElementById('send-category').value;
+            const date = document.getElementById('send-date').value.trim() || 'Just now';
+            const note = document.getElementById('send-note').value.trim();
+
+            if (isNaN(amount) || amount <= 0 || !party) return;
+
+            if (amount > balance) {
+                showToast('Insufficient balance for this payment.', 'error');
+                return;
+            }
+
+            balance = Math.round((balance - amount) * 100) / 100;
+            transactions.unshift({
+                id: 'tx-' + Date.now(),
+                type: 'out',
+                party,
+                category,
+                amount,
+                date,
+                note
+            });
+
+            saveState();
+            updateUI();
+            closeModal('modal-send-money');
+            showToast(`Sent ${formatUSD(amount)} to ${party}`, 'info');
+        }
+
+        // Edit Transaction Modal
+        function openEditTxModal(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+
+            document.getElementById('edit-tx-id').value = tx.id;
+            document.getElementById('edit-tx-type').value = tx.type;
+            document.getElementById('edit-tx-amount').value = tx.amount.toFixed(2);
+            document.getElementById('edit-tx-party').value = tx.party;
+            document.getElementById('edit-tx-category').value = tx.category;
+            document.getElementById('edit-tx-date').value = tx.date;
+            document.getElementById('edit-tx-note').value = tx.note || '';
+
+            document.getElementById('modal-edit-tx').classList.remove('hidden');
+        }
+
+        function handleEditTxSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-tx-id').value;
+            const idx = transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const oldTx = transactions[idx];
+            const newType = document.getElementById('edit-tx-type').value;
+            const newAmount = parseFloat(document.getElementById('edit-tx-amount').value);
+            const newParty = document.getElementById('edit-tx-party').value.trim();
+            const newCategory = document.getElementById('edit-tx-category').value;
+            const newDate = document.getElementById('edit-tx-date').value.trim();
+            const newNote = document.getElementById('edit-tx-note').value.trim();
+
+            if (isNaN(newAmount) || newAmount <= 0 || !newParty) return;
+
+            // Reverse old balance effect, apply new effect
+            const oldEffect = oldTx.type === 'in' ? oldTx.amount : -oldTx.amount;
+            const newEffect = newType === 'in' ? newAmount : -newAmount;
+            balance = Math.round((balance - oldEffect + newEffect) * 100) / 100;
+
+            transactions[idx] = {
+                ...oldTx,
+                type: newType,
+                amount: newAmount,
+                party: newParty,
+                category: newCategory,
+                date: newDate,
+                note: newNote
+            };
+
+            saveState();
+            updateUI();
+            closeModal('modal-edit-tx');
+            showToast('Transaction updated', 'success');
+        }
+
+        function deleteCurrentEditTx() {
+            const id = document.getElementById('edit-tx-id').value;
+            const idx = transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const tx = transactions[idx];
+            const effect = tx.type === 'in' ? tx.amount : -tx.amount;
+            balance = Math.round((balance - effect) * 100) / 100;
+
+            transactions.splice(idx, 1);
+            saveState();
+            updateUI();
+            closeModal('modal-edit-tx');
+            showToast('Transaction deleted', 'info');
+        }
+
+        // Direct Balance Override
+        function handleSetCustomBalance(e) {
+            e.preventDefault();
+            const newVal = parseFloat(document.getElementById('custom-balance-input').value);
+            if (isNaN(newVal) || newVal < 0) return;
+
+            balance = Math.round(newVal * 100) / 100;
+            saveState();
+            updateUI();
+            closeModal('modal-balance');
+            showToast(`Balance updated to ${formatUSD(balance)}`, 'success');
+        }
+
+        function confirmResetDemo() {
+            openBalanceModal();
+        }
+
+        function resetToDefaultState() {
+            balance = DEFAULT_BALANCE;
+            transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+            saveState();
+            updateUI();
+            closeModal('modal-balance');
+            showToast('Wallet restored to default sample data', 'info');
+        }
+
+        // Toast Feedback
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-navy-800 text-white border-sky-400/40'
+            };
+
+            toast.className = `pointer-events-auto flex items-center space-x-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-white' : 'bg-emerald-400'}"></span>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Close modals when clicking backdrop
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-backdrop')) {
+                e.target.classList.add('hidden');
+            }
+        });
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateUI();
+        });
+    </script>
+</body>
+</html>
